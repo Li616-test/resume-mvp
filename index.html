@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>真实 API 简历优化 MVP</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <section class="settings-view" id="settingsView" aria-label="API 设置">
+      <div class="settings-shell">
+        <header class="settings-header">
+          <div>
+            <p class="kicker">API 设置</p>
+            <h1>先连接你的大模型接口</h1>
+            <p>
+              API Key 只保留在当前页面输入框中，不写入本地存储；刷新或关闭后需要重新填写。测试和生成时会发送给本地后端用于调用你选择的模型接口。
+            </p>
+          </div>
+        </header>
+
+        <form class="settings-panel" id="settingsForm">
+          <div class="field">
+            <label for="providerSelect">API 厂家</label>
+            <select id="providerSelect">
+              <option value="openai">OpenAI 兼容接口</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="qwen">通义千问 / Qwen</option>
+              <option value="kimi">Kimi</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="baseUrlInput">API Base URL</label>
+            <input id="baseUrlInput" type="url" placeholder="https://api.example.com/v1" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="apiKeyInput">API Key</label>
+            <input id="apiKeyInput" type="password" placeholder="只填在本地页面，不写入代码" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="modelInput">模型名称</label>
+            <input id="modelInput" type="text" placeholder="例如 deepseek-chat / qwen-plus / moonshot-v1-8k" autocomplete="off" />
+          </div>
+
+          <p class="form-message" id="settingsMessage" role="status"></p>
+
+          <div class="button-row">
+            <button class="ghost-button" id="testButton" type="button">测试连接</button>
+            <button class="primary-button" id="enterButton" type="submit">进入主界面</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div class="app-shell hidden" id="appShell">
+      <main class="workspace">
+        <section class="input-panel" aria-label="输入区">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">Resume API MVP</p>
+              <h2>输入材料</h2>
+            </div>
+            <button class="ghost-button compact" id="backToSettingsButton" type="button">API 设置</button>
+          </div>
+
+          <div class="field grow material-card">
+            <div class="field-top">
+              <div class="material-title">
+                <label for="jdInput">岗位信息 <span class="optional-mark">选填</span></label>
+              </div>
+              <div class="material-actions">
+                <button class="ghost-button compact" data-input-modal="jdInput" data-modal-title="岗位信息" type="button">查看详情</button>
+                <label class="upload-button" id="jdUploadButton" for="jdFileInput">点击上传</label>
+              </div>
+            </div>
+            <p class="material-state" id="jdMaterialState">未填写</p>
+            <input
+              class="visually-hidden"
+              id="jdFileInput"
+              type="file"
+              accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx,.doc,.rtf,image/*"
+              multiple
+            />
+            <p class="upload-status" id="jdFileStatus">支持文档、PDF 和图片 OCR。</p>
+            <textarea id="jdInput" placeholder="可选：粘贴岗位 JD。未填写时，将进行通用简历优化。"></textarea>
+          </div>
+
+          <div class="field grow material-card">
+            <div class="field-top">
+              <div class="material-title">
+                <label for="resumeInput">原始简历</label>
+              </div>
+              <div class="material-actions">
+                <button class="ghost-button compact" data-input-modal="resumeInput" data-modal-title="原始简历" type="button">查看详情</button>
+                <label class="upload-button" id="resumeUploadButton" for="resumeFileInput">点击上传</label>
+              </div>
+            </div>
+            <p class="material-state" id="resumeMaterialState">未填写</p>
+            <input
+              class="visually-hidden"
+              id="resumeFileInput"
+              type="file"
+              accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx,.doc,.rtf,image/*"
+              multiple
+            />
+            <p class="upload-status" id="resumeFileStatus">支持文档、PDF 和图片 OCR。</p>
+            <textarea id="resumeInput" placeholder="粘贴当前简历内容，包含工作经历、项目经历、技能等"></textarea>
+          </div>
+
+          <p class="form-message" id="mainMessage" role="status"></p>
+
+          <button class="primary-button" id="generateButton" type="button">生成结果</button>
+        </section>
+
+        <section class="result-panel" aria-label="结果区">
+          <div class="panel-head result-head">
+            <div>
+              <p class="kicker">RESULT</p>
+              <h2>生成结果</h2>
+            </div>
+            <div class="status-pill" id="resultStatus">未生成</div>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-visual" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <h3>等待生成结果</h3>
+            <p>填入简历后即可生成；如同时填写岗位 JD，将自动进行岗位匹配优化。</p>
+          </div>
+
+          <div class="loading-state hidden" id="loadingState" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loadingText">正在调用模型，请不要关闭界面。</p>
+          </div>
+
+          <div class="result-content hidden" id="resultContent">
+            <section class="result-summary-section">
+              <div id="resultSummary" class="result-summary"></div>
+            </section>
+
+            <div class="result-main-grid">
+              <section class="result-section primary-result-section">
+                <div class="section-title">
+                  <h3>最终推荐简历</h3>
+                  <div class="section-actions">
+                    <button class="ghost-button compact" id="openResumeModalButton" type="button">查看完整简历</button>
+                    <button class="primary-button compact" id="copySaferResumeButton" type="button">复制推荐简历</button>
+                  </div>
+                </div>
+                <pre id="saferResume"></pre>
+              </section>
+
+              <aside class="result-side-panel">
+                <section class="result-section risk-card">
+                  <h3 id="riskSectionTitle">投递风险提醒</h3>
+                  <div class="stage-panel" id="deliveryRiskPanel"></div>
+                </section>
+
+                <section class="result-section">
+                  <h3>修改说明摘要</h3>
+                  <div class="change-list" id="keyChangeList"></div>
+                  <div class="change-list hidden" id="allChangeList"></div>
+                  <button class="expand-circle-button hidden" id="toggleChangeButton" type="button">
+                    <span class="expand-label">查看全部</span>
+                    <span class="expand-icon" aria-hidden="true">↗</span>
+                  </button>
+                </section>
+
+                <section class="result-section">
+                  <h3>需要确认的内容</h3>
+                  <div class="stage-panel" id="confirmationPanel"></div>
+                  <div class="stage-panel hidden" id="allConfirmationPanel"></div>
+                  <button class="expand-circle-button hidden" id="toggleConfirmationButton" type="button">
+                    <span class="expand-label">查看全部</span>
+                    <span class="expand-icon" aria-hidden="true">↗</span>
+                  </button>
+                </section>
+              </aside>
+            </div>
+
+            <section class="result-section analysis-process">
+              <h3>查看分析过程</h3>
+              <div class="analysis-link-list">
+                <button class="analysis-link" id="jdAnalysisLink" data-analysis-modal="jd" type="button">查看完整 JD 分析</button>
+                <button class="analysis-link" data-analysis-modal="firstResume" type="button">查看第一版优化结果</button>
+                <button class="analysis-link" data-analysis-modal="changes" type="button">查看完整修改说明</button>
+                <button class="analysis-link" data-analysis-modal="review" type="button">查看完整复审详情</button>
+                <button class="analysis-link" data-analysis-modal="preliminary" type="button">查看初步风险和待确认项</button>
+              </div>
+              <div class="hidden">
+                <div class="stage-panel" id="jdAnalysisPanel"></div>
+                <pre id="optimizedResume"></pre>
+                <div class="change-list" id="changeList"></div>
+                <div class="stage-panel" id="reviewPanel"></div>
+                <ul class="risk-list" id="preliminaryRiskList"></ul>
+              </div>
+              <button class="ghost-button compact hidden" id="copyResumeButton" type="button">复制第一版优化结果</button>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-overlay hidden" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h3 id="modalTitle"></h3>
+          <button class="modal-close" id="modalCloseButton" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

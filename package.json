@@ -1,0 +1,26 @@
+{
+  "name": "resume-api-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "main": "electron-main.cjs",
+  "scripts": {
+    "dev": "node server.js",
+    "test:deepseek": "node scripts/run-deepseek-batch-test.js",
+    "desktop": "electron .",
+    "pack:win": "powershell -ExecutionPolicy Bypass -File scripts/package-win-folder.ps1",
+    "dist": "npm run pack:win"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.0",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^6.0.227",
+    "tesseract.js": "^5.1.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "^42.3.3"
+  }
+}
